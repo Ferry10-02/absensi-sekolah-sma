@@ -560,7 +560,7 @@ class ProfileScreen extends ConsumerWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: SystemUiOverlayStyle.dark,
       child: Scaffold(
         body: profileAsync.when(
           loading: () => const ListLoadingSkeleton(itemCount: 4),
@@ -584,206 +584,79 @@ class ProfileScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Hero Identitas Siswa (Digital Student ID Card)
-                    GradientHeroHeader(
-                      bottomRadius: 30,
-                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 26),
-                      child: Column(
-                        children: [
-                          Row(
-                            children: [
-                              const Expanded(
-                                child: Text(
-                                  'Profil Siswa',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 21,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: -0.3,
-                                  ),
-                                ),
-                              ),
-                              HeroIconButton(
-                                tooltip: 'Segarkan profil',
-                                icon: Icons.refresh_rounded,
-                                onPressed: () => ref
-                                    .read(profileProvider.notifier)
-                                    .refresh(),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
-                          GestureDetector(
-                            onTap: () =>
-                                _showAvatarOptions(context, ref, profile),
-                            child: Stack(
-                              clipBehavior: Clip.none,
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.all(3.5),
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: Colors.white.withValues(
-                                        alpha: 0.55,
-                                      ),
-                                      width: 2.2,
-                                    ),
-                                  ),
-                                  child: Builder(
-                                    builder: (_) {
-                                      final avatarImg = _resolveAvatarImage(
-                                        profile.avatarUrl,
-                                      );
-                                      return CircleAvatar(
-                                        radius: 38,
-                                        backgroundColor: Colors.white
-                                            .withValues(alpha: 0.22),
-                                        backgroundImage: avatarImg,
-                                        child: avatarImg == null
-                                            ? Text(
-                                                profile.initials,
-                                                style: const TextStyle(
-                                                  color: Colors.white,
-                                                  fontSize: 25,
-                                                  fontWeight: FontWeight.w900,
-                                                ),
-                                              )
-                                            : null,
-                                      );
-                                    },
-                                  ),
-                                ),
-                                Positioned(
-                                  right: -2,
-                                  bottom: -2,
-                                  child: Container(
-                                    width: 28,
-                                    height: 28,
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: AppColors.primary,
-                                        width: 1.8,
-                                      ),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: Colors.black.withValues(
-                                            alpha: 0.2,
-                                          ),
-                                          blurRadius: 6,
-                                          offset: const Offset(0, 2),
-                                        ),
-                                      ],
-                                    ),
-                                    child: const Icon(
-                                      Icons.camera_alt_rounded,
-                                      size: 15,
-                                      color: AppColors.primary,
-                                    ),
-                                  ),
-                                ),
-                              ],
+                    SafeArea(
+                      bottom: false,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                        child: Row(
+                          children: [
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              onPressed: () => Navigator.maybePop(context),
+                              icon: const Icon(Icons.arrow_back_rounded),
+                              tooltip: 'Kembali',
                             ),
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            profile.name,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 20,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.3,
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text('Profil Siswa', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                                  Text('Akun siswa dan preferensi aplikasi', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textSecondaryLight)),
+                                ],
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            profile.email,
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.84),
-                              fontSize: 13,
-                              fontWeight: FontWeight.w500,
+                            IconButton(
+                              onPressed: () => ref.read(profileProvider.notifier).refresh(),
+                              icon: const Icon(Icons.refresh_rounded),
+                              tooltip: 'Segarkan profil',
                             ),
-                          ),
-                          const SizedBox(height: 12),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 6,
-                            alignment: WrapAlignment.center,
-                            children: [
-                              _HeroPill(
-                                icon: Icons.class_outlined,
-                                label: 'Kelas ${profile.className}',
-                              ),
-                              _HeroPill(
-                                icon: Icons.school_outlined,
-                                label: 'TA ${profile.academicYear}',
-                              ),
-                              _HeroPill(
-                                icon: isFaceEnrolled
-                                    ? Icons.verified_rounded
-                                    : Icons.face_unlock_outlined,
-                                label: isFaceEnrolled
-                                    ? 'Wajah Terdaftar'
-                                    : 'Wajah Belum Daftar',
-                                accentColor: isFaceEnrolled
-                                    ? const Color(0xFF86EFAC)
-                                    : const Color(0xFFFDE68A),
-                              ),
-                            ],
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
-
                     // Konten Kartu Profil & Pengaturan
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 18, 16, 32),
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const SectionHeader(
-                            title: 'Data Akademik',
-                            subtitle: 'Dikelola resmi oleh Admin Sekolah',
-                          ),
-                          const SizedBox(height: 10),
                           SurfaceCard(
-                            padding: EdgeInsets.zero,
+                            padding: const EdgeInsets.all(14),
                             child: Column(
                               children: [
-                                _ProfileRow(
-                                  icon: Icons.badge_outlined,
-                                  label: 'NIS',
-                                  value: profile.nis,
-                                ),
-                                const Divider(height: 1, indent: 64),
-                                _ProfileRow(
-                                  icon: Icons.credit_card_outlined,
-                                  label: 'NISN',
-                                  value: profile.nisn.isEmpty
-                                      ? '-'
-                                      : profile.nisn,
-                                ),
-                                const Divider(height: 1, indent: 64),
-                                _ProfileRow(
-                                  icon: Icons.meeting_room_outlined,
-                                  label: 'Kelas & Ruang',
-                                  value:
-                                      '${profile.className}${profile.room.isNotEmpty ? ' • ${profile.room}' : ''}',
-                                ),
-                                const Divider(height: 1, indent: 64),
-                                _ProfileRow(
-                                  icon: Icons.calendar_month_outlined,
-                                  label: 'Tahun Ajaran',
-                                  value: profile.academicYear,
+                                Row(children: [
+                                  GestureDetector(
+                                    onTap: () => _showAvatarOptions(context, ref, profile),
+                                    child: CircleAvatar(
+                                      radius: 28,
+                                      backgroundColor: const Color(0xFFE7F0FF),
+                                      backgroundImage: _resolveAvatarImage(profile.avatarUrl),
+                                      child: _resolveAvatarImage(profile.avatarUrl) == null
+                                          ? Text(profile.initials, style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w800))
+                                          : null,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                    Text(profile.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                                    const SizedBox(height: 3),
+                                    Text(profile.email, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textSecondaryLight)),
+                                  ])),
+                                ]),
+                                const SizedBox(height: 12),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+                                  decoration: BoxDecoration(color: const Color(0xFFF5F8FC), borderRadius: BorderRadius.circular(12)),
+                                  child: Row(children: [
+                                    _CompactInfo(label: 'NIS', value: profile.nis),
+                                    _CompactInfo(label: 'NISN', value: profile.nisn.isEmpty ? '-' : profile.nisn),
+                                    _CompactInfo(label: 'Kelas', value: profile.className),
+                                  ]),
                                 ),
                               ],
                             ),
                           ),
-                          const SizedBox(height: 20),
-
+                          const SizedBox(height: 8),
                           // Data Kontak
                           Row(
                             children: [
@@ -1167,6 +1040,30 @@ class ProfileScreen extends ConsumerWidget {
               ),
             );
           },
+        ),
+      ),
+    );
+  }
+}
+
+class _CompactInfo extends StatelessWidget {
+  const _CompactInfo({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: const TextStyle(fontSize: 10, color: AppColors.textSecondaryLight)),
+            const SizedBox(height: 3),
+            Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+          ],
         ),
       ),
     );
