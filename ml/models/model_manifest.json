@@ -1,0 +1,37 @@
+{
+  "name": "mobilefacenet_tflite",
+  "displayName": "MobileFaceNet CNN (TensorFlow Lite)",
+  "version": "1.0.0",
+  "file": "mobilefacenet.tflite",
+  "format": "TFL3",
+  "sizeBytes": 5233552,
+  "sha256": "be4bc7cfc53f7bc336d0f28b1ab92535f618c913a422b683210750f6b5354854",
+  "input": {
+    "shape": [1, 112, 112, 3],
+    "dtype": "float32",
+    "colorSpace": "RGB",
+    "normalization": "(pixel - 127.5) / 128.0"
+  },
+  "output": {
+    "shape": [1, 192],
+    "dtype": "float32",
+    "postProcessing": "L2-normalization"
+  },
+  "thresholds": {
+    "deepEmbeddingMinDim": 64,
+    "mobileFaceNetCosineMin": 0.68,
+    "mobileFaceNetMaxEuclidean": 0.82,
+    "mobileFaceNetCombinedMin": 0.68,
+    "legacyGeometryCombinedMin": 0.72
+  },
+  "detector": {
+    "engine": "Google ML Kit Face Detection (On-Device)",
+    "features": [
+      "real_time_bounding_box",
+      "facial_landmarks",
+      "head_euler_pose_yaw_roll",
+      "eye_open_blink_liveness",
+      "smile_probability_liveness"
+    ]
+  }
+}

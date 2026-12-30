@@ -1,0 +1,12 @@
+{
+  "name": "sipsi-absensi-ml",
+  "version": "1.0.0",
+  "description": "Modul khusus Machine Learning (MobileFaceNet TFLite 192-D & Face Verification Engine) untuk SIPSI Absensi.",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.ts",
+    "dev": "node --watch src/server.ts",
+    "test": "node --test tests/face-ml.test.ts",
+    "sync-mobile": "powershell -ExecutionPolicy Bypass -File scripts/sync-model-to-mobile.ps1"
+  }
+}
