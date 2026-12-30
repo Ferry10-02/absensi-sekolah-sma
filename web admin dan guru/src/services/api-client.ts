@@ -18,12 +18,51 @@ export function buildApiUrl(apiPath: string): string {
   return `${API_BASE_URL}${normalizedPath}`;
 }
 
+const ACCESS_TOKEN_KEY = "sipsi_web_access_token";
+
+export function getStoredAccessToken(): string | null {
+  try {
+    return (
+      sessionStorage.getItem(ACCESS_TOKEN_KEY) ??
+      localStorage.getItem(ACCESS_TOKEN_KEY)
+    );
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredAccessToken(token: string, persist: boolean): void {
+  try {
+    sessionStorage.setItem(ACCESS_TOKEN_KEY, token);
+    if (persist) {
+      localStorage.setItem(ACCESS_TOKEN_KEY, token);
+    } else {
+      localStorage.removeItem(ACCESS_TOKEN_KEY);
+    }
+  } catch {
+    // Abaikan jika storage tidak tersedia
+  }
+}
+
+export function clearStoredAccessToken(): void {
+  try {
+    sessionStorage.removeItem(ACCESS_TOKEN_KEY);
+    localStorage.removeItem(ACCESS_TOKEN_KEY);
+  } catch {
+    // Abaikan jika storage tidak tersedia
+  }
+}
+
 export async function apiRequest<T>(
   apiPath: string,
   init?: RequestInit,
 ): Promise<T> {
   const headers = new Headers(init?.headers);
   headers.set("Accept", "application/json");
+  const token = getStoredAccessToken();
+  if (token && !headers.has("Authorization")) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
   if (init?.body && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }

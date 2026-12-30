@@ -30,10 +30,13 @@ export async function loginController(
     primeAuthCache(result.accessToken, result.user);
 
     // Cookie HttpOnly untuk portal Web (React)
+    // Gunakan SameSite=None; Secure di production/HTTPS agar cookie tetap dikirim lintas domain (Vercel <-> Railway)
+    const isSecureCookie =
+      env.AUTH_COOKIE_SECURE || env.NODE_ENV === "production";
     res.cookie(env.AUTH_COOKIE_NAME, result.accessToken, {
       httpOnly: true,
-      secure: env.AUTH_COOKIE_SECURE || env.NODE_ENV === "production",
-      sameSite: "lax",
+      secure: isSecureCookie,
+      sameSite: isSecureCookie ? "none" : "lax",
       path: "/",
       maxAge: (remember ? 7 * 24 * 60 * 60 : result.expiresIn) * 1000,
     });
@@ -72,10 +75,12 @@ export async function logoutController(
   next: NextFunction,
 ): Promise<void> {
   try {
+    const isSecureCookie =
+      env.AUTH_COOKIE_SECURE || env.NODE_ENV === "production";
     res.clearCookie(env.AUTH_COOKIE_NAME, {
       httpOnly: true,
-      secure: env.AUTH_COOKIE_SECURE || env.NODE_ENV === "production",
-      sameSite: "lax",
+      secure: isSecureCookie,
+      sameSite: isSecureCookie ? "none" : "lax",
       path: "/",
     });
 

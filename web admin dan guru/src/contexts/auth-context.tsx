@@ -5,7 +5,13 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { API_BASE_URL, buildApiUrl } from "@/services/api-client";
+import {
+  API_BASE_URL,
+  buildApiUrl,
+  clearStoredAccessToken,
+  getStoredAccessToken,
+  setStoredAccessToken,
+} from "@/services/api-client";
 import {
   AuthContext,
   type AuthContextValue,
@@ -124,14 +130,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setError(null);
 
       try {
+        const token = getStoredAccessToken();
+        const meHeaders: Record<string, string> = { Accept: "application/json" };
+        if (token) {
+          meHeaders.Authorization = `Bearer ${token}`;
+        }
         const response = await fetch(buildApiUrl("/api/auth/me"), {
           method: "GET",
           credentials: "include",
-          headers: { Accept: "application/json" },
+          headers: meHeaders,
           signal: controller.signal,
         });
 
         if (response.status === 401 || response.status === 403) {
+          clearStoredAccessToken();
           setUser(null);
           setStatus("unauthenticated");
           return;
@@ -226,9 +238,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const body = (await response.json().catch(() => ({}))) as {
         message?: string;
         user?: SipsiUser & { role: string };
-        data?: { user?: SipsiUser & { role: string } } & Partial<
-          SipsiUser & { role: string }
-        >;
+        data?: {
+          user?: SipsiUser & { role: string };
+          accessToken?: string;
+        } & Partial<SipsiUser & { role: string }>;
       };
 
       if (!response.ok) {
@@ -261,6 +274,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         role: rawUser.role,
       };
 
+      if (body.data?.accessToken) {
+        setStoredAccessToken(body.data.accessToken, Boolean(payload.keepLoggedIn));
+      }
+
       setUser(resolvedUser);
       setError(null);
       setStatus("authenticated");
@@ -291,15 +308,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(async () => {
     if (API_BASE_URL) {
       try {
+        const token = getStoredAccessToken();
+        const logoutHeaders: Record<string, string> = {};
+        if (token) {
+          logoutHeaders.Authorization = `Bearer ${token}`;
+        }
         await fetch(buildApiUrl("/api/auth/logout"), {
           method: "POST",
           credentials: "include",
+          headers: logoutHeaders,
         });
       } catch {
         // Proceed with client session clear even if server logout fails
       }
     }
 
+    clearStoredAccessToken();
     clearDevSession();
     setUser(null);
     setError(null);
