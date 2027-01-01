@@ -36,15 +36,16 @@ export function SipsiBrand({
   return (
     <div className={cn("inline-flex items-center gap-3 select-none", className)}>
       <span
-        aria-hidden="true"
         className={cn(
-          "relative flex shrink-0 items-center justify-center font-bold tracking-tight text-white shadow-theme-sm transition-transform duration-200",
-          "bg-linear-to-br from-royal-500 via-brand-600 to-navy-800 ring-1 ring-white/15",
+          "relative flex shrink-0 items-center justify-center overflow-hidden bg-white p-0.5 shadow-theme-sm ring-1 ring-gray-200/80 transition-transform duration-200 dark:ring-white/20",
           markSizes,
         )}
       >
-        <span className="relative z-1">SA</span>
-        <span className="absolute inset-x-1.5 bottom-1 h-0.5 rounded-full bg-sky-300/80" />
+        <img
+          src="/images/logo.png"
+          alt="Logo SMAN 1 Bojonegara"
+          className="h-full w-full object-contain"
+        />
       </span>
 
       {!compact && (
