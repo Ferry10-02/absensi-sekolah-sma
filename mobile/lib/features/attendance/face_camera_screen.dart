@@ -298,10 +298,23 @@ class _FaceCameraScreenState extends State<FaceCameraScreen>
 
     try {
       await _stopLiveMlStream();
-      // Beri jeda singkat agar pipeline Camera2 Android siap mengambil gambar presisi
-      await Future<void>.delayed(const Duration(milliseconds: 90));
+      // Beri jeda lebih aman agar CameraX/Camera2 selesai melepas image stream sebelum takePicture
+      await Future<void>.delayed(const Duration(milliseconds: 220));
+      if (!mounted || _isClosing || ctrl.value.isTakingPicture) {
+        if (mounted) {
+          setState(() => _processing = false);
+        }
+        return;
+      }
 
-      final xFile = await ctrl.takePicture();
+      XFile xFile;
+      try {
+        xFile = await ctrl.takePicture();
+      } on CameraException {
+        // Coba sekali lagi jika kamera belum benar-benar siap setelah stopImageStream
+        await Future<void>.delayed(const Duration(milliseconds: 280));
+        xFile = await ctrl.takePicture();
+      }
       final analysis = await _mlEngine.analyzeImageFile(xFile.path);
 
       if (!mounted) return;
@@ -417,13 +430,16 @@ class _FaceCameraScreenState extends State<FaceCameraScreen>
           Navigator.of(context).pop(result);
         }
       });
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
+      final detail = e is CameraException
+          ? '(${e.code})'
+          : (e is PlatformException ? '(${e.code})' : '');
       setState(() {
         _processing = false;
         _statusIsError = true;
         _statusMessage =
-            'Gagal memproses gambar wajah ML. Pastikan kamera stabil lalu coba lagi.';
+            'Gagal memproses gambar wajah ML $detail. Pastikan cahaya cukup & kamera stabil lalu coba lagi.';
       });
       await _startLiveMlStream();
     }

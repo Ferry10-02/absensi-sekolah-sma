@@ -210,7 +210,13 @@ class FaceMlEngine {
   Future<FaceFrameAnalysis> analyzeImageFile(String filePath) async {
     try {
       final inputImage = InputImage.fromFilePath(filePath);
-      final faces = await _accurateDetector.processImage(inputImage);
+      List<Face> faces;
+      try {
+        faces = await _accurateDetector.processImage(inputImage);
+      } catch (_) {
+        // Fallback ke detector mode cepat jika mode akurat gagal pada perangkat tertentu
+        faces = await _liveDetector.processImage(inputImage);
+      }
 
       if (faces.isEmpty) {
         return const FaceFrameAnalysis(
@@ -356,7 +362,8 @@ class FaceMlEngine {
     if (rotation == null) return null;
 
     if (Platform.isAndroid) {
-      // Android Camera2 bisa menghasilkan NV21 (1 plane) atau YUV_420_888 (3 planes)
+      // Android CameraX/Camera2 bisa menghasilkan NV21 (1 plane), YUV_420_888 (3 planes),
+      // atau NV21 dengan 3 planes pada beberapa device.
       if (image.format.group == ImageFormatGroup.nv21 &&
           image.planes.length == 1) {
         final plane = image.planes.first;
@@ -371,8 +378,9 @@ class FaceMlEngine {
         );
       }
 
-      if (image.format.group == ImageFormatGroup.yuv420 &&
-          image.planes.length == 3) {
+      if ((image.format.group == ImageFormatGroup.yuv420 ||
+              image.format.group == ImageFormatGroup.nv21) &&
+          image.planes.length >= 3) {
         final nv21 = _yuv420ToNv21(image);
         return InputImage.fromBytes(
           bytes: nv21,
@@ -381,6 +389,20 @@ class FaceMlEngine {
             rotation: rotation,
             format: InputImageFormat.nv21,
             bytesPerRow: image.width,
+          ),
+        );
+      }
+
+      // Fallback terakhir untuk format 1-plane NV21/YUV yang tidak dikenali grupnya
+      if (image.planes.length == 1) {
+        final plane = image.planes.first;
+        return InputImage.fromBytes(
+          bytes: plane.bytes,
+          metadata: InputImageMetadata(
+            size: Size(image.width.toDouble(), image.height.toDouble()),
+            rotation: rotation,
+            format: InputImageFormat.nv21,
+            bytesPerRow: plane.bytesPerRow,
           ),
         );
       }
@@ -416,13 +438,16 @@ class FaceMlEngine {
     final nv21 = Uint8List(width * height + (width * height ~/ 2));
     var dstIndex = 0;
 
-    // Salin plane Y
+    // Salin plane Y dengan aman (cegah RangeError bila padding baris berbeda)
     final yRowStride = yPlane.bytesPerRow;
     final yBytes = yPlane.bytes;
     for (var row = 0; row < height; row++) {
       final rowStart = row * yRowStride;
       for (var col = 0; col < width; col++) {
-        nv21[dstIndex++] = yBytes[rowStart + col];
+        final yIndex = rowStart + col;
+        if (yIndex < yBytes.length && dstIndex < nv21.length) {
+          nv21[dstIndex++] = yBytes[yIndex];
+        }
       }
     }
 
@@ -442,7 +467,9 @@ class FaceMlEngine {
       for (var col = 0; col < uvWidth; col++) {
         final vIndex = vRowStart + col * vPixelStride;
         final uIndex = uRowStart + col * uPixelStride;
-        if (vIndex < vBytes.length && uIndex < uBytes.length) {
+        if (vIndex < vBytes.length &&
+            uIndex < uBytes.length &&
+            dstIndex + 1 < nv21.length) {
           nv21[dstIndex++] = vBytes[vIndex];
           nv21[dstIndex++] = uBytes[uIndex];
         }
