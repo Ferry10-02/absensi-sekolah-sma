@@ -32,6 +32,13 @@ android {
         release {
             // Untuk rilis Play Store, ganti signingConfig dengan keystore rilis sekolah.
             signingConfig = signingConfigs.getByName("debug")
+            // Cegah R8 menghapus/meng-obfuscate class native ML Kit & TensorFlow Lite
+            isMinifyEnabled = false
+            isShrinkResources = false
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
         }
     }
 

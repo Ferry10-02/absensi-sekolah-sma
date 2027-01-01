@@ -429,7 +429,7 @@ class _NavItemState extends State<_NavItem>
     super.initState();
     _bounceCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1000),
+      duration: const Duration(milliseconds: 260),
     );
   }
 
@@ -466,8 +466,8 @@ class _NavItemState extends State<_NavItem>
             return Transform.scale(scale: scale, child: child);
           },
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 1000),
-            curve: Curves.easeOutExpo,
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
             margin: const EdgeInsets.symmetric(horizontal: 3),
             padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
             decoration: BoxDecoration(
@@ -531,7 +531,7 @@ class _FloatingScanCenterButtonState extends State<_FloatingScanCenterButton>
     super.initState();
     _burstController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1000),
+      duration: const Duration(milliseconds: 340),
     );
   }
 
@@ -600,8 +600,8 @@ class _FloatingScanCenterButtonState extends State<_FloatingScanCenterButton>
                 alignment: Alignment.center,
                 children: [
                   AnimatedContainer(
-                    duration: const Duration(milliseconds: 1000),
-                    curve: Curves.easeOutExpo,
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOutCubic,
                     width: 60,
                     height: 60,
                     decoration: BoxDecoration(

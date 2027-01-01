@@ -12,7 +12,7 @@ import '../../widgets/sipsi_logo.dart';
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({
     super.key,
-    this.introDelay = const Duration(milliseconds: 1750),
+    this.introDelay = const Duration(milliseconds: 1700),
   });
 
   final Duration introDelay;
@@ -46,7 +46,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
     _introController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1850),
+      duration: const Duration(milliseconds: 1650),
     );
 
     _ambientController = AnimationController(
@@ -223,11 +223,12 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                     children: [
                       const Spacer(flex: 3),
 
-                      // Area Logo + Gelombang Ripple + Kilau Shimmer
+                      // Area Logo + Gelombang Ripple + Kilau Shimmer (tanpa terpotong)
                       SizedBox(
-                        width: 210,
-                        height: 170,
+                        width: 240,
+                        height: 190,
                         child: Stack(
+                          clipBehavior: Clip.none,
                           alignment: Alignment.center,
                           children: [
                             // Ripple luar 1
@@ -314,25 +315,25 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                                 child: ScaleTransition(
                                   scale: _logoScale,
                                   child: Container(
-                                    padding: const EdgeInsets.all(16),
+                                    padding: const EdgeInsets.all(12),
                                     decoration: BoxDecoration(
                                       color: Colors.white.withValues(
-                                        alpha: 0.13,
+                                        alpha: 0.16,
                                       ),
-                                      borderRadius: BorderRadius.circular(36),
+                                      borderRadius: BorderRadius.circular(30),
                                       border: Border.all(
                                         color: Colors.white.withValues(
-                                          alpha: 0.28,
+                                          alpha: 0.34,
                                         ),
                                         width: 1.3,
                                       ),
                                       boxShadow: [
                                         BoxShadow(
                                           color: Colors.black.withValues(
-                                            alpha: 0.24,
+                                            alpha: 0.22,
                                           ),
-                                          blurRadius: 28,
-                                          offset: const Offset(0, 14),
+                                          blurRadius: 26,
+                                          offset: const Offset(0, 12),
                                         ),
                                       ],
                                     ),
@@ -340,7 +341,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                                       animation: _shimmer,
                                       builder: (context, _) {
                                         return SipsiLogo(
-                                          size: 90,
+                                          size: 88,
                                           showShadow: false,
                                           shimmerProgress: _shimmer.value,
                                         );
@@ -395,7 +396,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
                       const SizedBox(height: 18),
 
-                      // Pill Fitur Unggulan
+                      // Pill Sekolah & Fitur Unggulan
                       FadeTransition(
                         opacity: _pillOpacity,
                         child: Container(
@@ -404,10 +405,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                             vertical: 7,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.13),
+                            color: Colors.white.withValues(alpha: 0.14),
                             borderRadius: BorderRadius.circular(999),
                             border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.24),
+                              color: Colors.white.withValues(alpha: 0.26),
                             ),
                           ),
                           child: const Row(
@@ -420,7 +421,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                               ),
                               SizedBox(width: 7),
                               Text(
-                                'Verifikasi Wajah & GPS Real-Time',
+                                'SMAN 1 Bojonegara · Wajah & GPS',
                                 style: TextStyle(
                                   color: Colors.white,
                                   fontSize: 12,

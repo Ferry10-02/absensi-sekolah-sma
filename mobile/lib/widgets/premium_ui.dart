@@ -8,8 +8,8 @@ class FadeSlideIn extends StatelessWidget {
   const FadeSlideIn({
     super.key,
     required this.child,
-    this.duration = const Duration(milliseconds: 1000),
-    this.offsetY = 18,
+    this.duration = const Duration(milliseconds: 360),
+    this.offsetY = 12,
   });
 
   final Widget child;
@@ -21,7 +21,7 @@ class FadeSlideIn extends StatelessWidget {
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0.0, end: 1.0),
       duration: duration,
-      curve: Curves.easeOutExpo,
+      curve: Curves.easeOutCubic,
       builder: (context, value, child) {
         return Opacity(
           opacity: value,
@@ -70,7 +70,7 @@ class _BouncyTapState extends State<BouncyTap>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1000),
+      duration: const Duration(milliseconds: 280),
     );
   }
 
@@ -222,7 +222,7 @@ class _SurfaceCardState extends State<SurfaceCard>
     super.initState();
     _tapController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1000),
+      duration: const Duration(milliseconds: 260),
     );
   }
 
@@ -525,7 +525,7 @@ class SleekFilterChip extends StatelessWidget {
       },
       borderRadius: BorderRadius.circular(999),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 1000),
+        duration: const Duration(milliseconds: 260),
         curve: Curves.easeOutExpo,
         padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7.5),
         decoration: BoxDecoration(
@@ -776,7 +776,7 @@ class _PrimaryGradientButtonState extends State<PrimaryGradientButton>
     super.initState();
     _shineController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1000),
+      duration: const Duration(milliseconds: 260),
     );
   }
 

@@ -18,231 +18,250 @@ class ScheduleScreen extends ConsumerStatefulWidget {
 }
 
 class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
-  static const List<String> _days = [
-    'ALL',
-    'Senin',
-    'Selasa',
-    'Rabu',
-    'Kamis',
-    'Jumat',
-    'Sabtu',
+  static const List<(String value, String label)> _dayChips = [
+    ('ALL', 'Semua'),
+    ('Senin', 'Sen'),
+    ('Selasa', 'Sel'),
+    ('Rabu', 'Rab'),
+    ('Kamis', 'Kam'),
+    ('Jumat', 'Jum'),
+    ('Sabtu', 'Sab'),
   ];
-
-  bool _onlyToday = false;
 
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(scheduleProvider);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final bgColor = isDark ? AppColors.backgroundDark : const Color(0xFFF7F9FC);
+    final cardColor = isDark ? AppColors.surfaceDark : Colors.white;
+    final borderColor = isDark ? AppColors.borderDark : const Color(0xFFE6ECF5);
+    final titleColor =
+        isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight;
     final secondaryText =
         isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight;
 
     final bundle = state.bundle;
-    final items = _onlyToday
-        ? (bundle?.todaySchedules ?? const <ScheduleItem>[])
-        : state.filteredSchedules;
+    final items = state.filteredSchedules;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Scaffold(
-        body: Column(
-          children: [
-            // Hero Header Jadwal
-            GradientHeroHeader(
-              bottomRadius: 26,
-              padding: const EdgeInsets.fromLTRB(20, 14, 20, 18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'Jadwal Pelajaran',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 21,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -0.3,
-                              ),
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              bundle != null
-                                  ? 'Kelas ${bundle.className} • Hari ini ${bundle.todayDayName}'
-                                  : 'Jadwal resmi kelas Anda',
-                              style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.85),
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      HeroIconButton(
-                        tooltip: 'Muat ulang jadwal',
-                        icon: Icons.refresh_rounded,
-                        onPressed: () => ref
-                            .read(scheduleProvider.notifier)
-                            .loadSchedules(),
-                      ),
-                    ],
-                  ),
-                  if (bundle != null) ...[
-                    const SizedBox(height: 14),
-                    // Toggle Hari Ini vs Mingguan (Glass Pill Switch)
-                    Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.16),
-                        borderRadius: BorderRadius.circular(15),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.22),
-                        ),
-                      ),
-                      child: Row(
+        backgroundColor: bgColor,
+        body: SafeArea(
+          bottom: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Header bersih sesuai desain referensi
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 14, 16, 12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(
-                            child: _ModeTab(
-                              label: 'Hari Ini',
-                              icon: Icons.today_rounded,
-                              selected: _onlyToday,
-                              onTap: () => setState(() => _onlyToday = true),
+                          Text(
+                            'Jadwal Pelajaran',
+                            style: TextStyle(
+                              color: titleColor,
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.35,
                             ),
                           ),
-                          const SizedBox(width: 4),
-                          Expanded(
-                            child: _ModeTab(
-                              label: 'Mingguan',
-                              icon: Icons.calendar_view_week_rounded,
-                              selected: !_onlyToday,
-                              onTap: () => setState(() => _onlyToday = false),
+                          const SizedBox(height: 2),
+                          Text(
+                            bundle != null
+                                ? '${bundle.className} · Hari ini ${bundle.todayDayName}'
+                                : 'Jadwal resmi kelas Anda',
+                            style: TextStyle(
+                              color: secondaryText,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
                         ],
                       ),
                     ),
+                    IconButton(
+                      tooltip: 'Muat ulang jadwal',
+                      onPressed: () =>
+                          ref.read(scheduleProvider.notifier).loadSchedules(),
+                      icon: Icon(Icons.refresh_rounded, color: secondaryText),
+                    ),
                   ],
-                ],
+                ),
               ),
-            ),
 
-            // Filter Hari saat mode Mingguan
-            if (bundle != null && !_onlyToday)
-              SizedBox(
-                height: 52,
-                child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
-                  scrollDirection: Axis.horizontal,
-                  itemCount: _days.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 8),
-                  itemBuilder: (context, index) {
-                    final day = _days[index];
-                    final selected = state.selectedDay == day;
-                    return SleekFilterChip(
-                      label: day == 'ALL' ? 'Semua' : day,
-                      selected: selected,
-                      onTap: () =>
-                          ref.read(scheduleProvider.notifier).selectDay(day),
+              // Horizontal Day Selector Chips (solid blue active)
+              if (bundle != null)
+                SizedBox(
+                  height: 54,
+                  child: ListView.separated(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    scrollDirection: Axis.horizontal,
+                    itemCount: _dayChips.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 8),
+                    itemBuilder: (context, index) {
+                      final (value, shortLabel) = _dayChips[index];
+                      final selected = state.selectedDay == value;
+                      final isTodayChip = bundle.todayDayName == value;
+                      return GestureDetector(
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          ref.read(scheduleProvider.notifier).selectDay(value);
+                        },
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 220),
+                          curve: Curves.easeOutCubic,
+                          constraints: const BoxConstraints(minWidth: 58),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: selected ? AppColors.primary : cardColor,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: selected
+                                  ? AppColors.primary
+                                  : (isTodayChip
+                                      ? AppColors.primary.withValues(alpha: 0.4)
+                                      : borderColor),
+                            ),
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                shortLabel,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: selected || isTodayChip
+                                      ? FontWeight.w800
+                                      : FontWeight.w600,
+                                  color: selected
+                                      ? Colors.white
+                                      : (isTodayChip
+                                          ? AppColors.primary
+                                          : titleColor),
+                                ),
+                              ),
+                              if (isTodayChip) ...[
+                                const SizedBox(height: 3),
+                                Container(
+                                  width: 5,
+                                  height: 5,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: selected
+                                        ? Colors.white
+                                        : AppColors.primary,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+
+              if (bundle != null &&
+                  bundle.isFromCache &&
+                  state.errorMessage != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+                  child: Container(
+                    padding: const EdgeInsets.all(11),
+                    decoration: BoxDecoration(
+                      color: AppColors.terlambat.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: AppColors.terlambat.withValues(alpha: 0.28),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.cloud_off_rounded,
+                          size: 17,
+                          color: AppColors.terlambat,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            state.errorMessage!,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+              const SizedBox(height: 12),
+
+              Expanded(
+                child: Builder(
+                  builder: (context) {
+                    if (state.isLoading && bundle == null) {
+                      return const ListLoadingSkeleton(itemCount: 5);
+                    }
+
+                    if (state.errorMessage != null && bundle == null) {
+                      return ErrorStateCard(
+                        message: state.errorMessage!,
+                        onRetry: () => ref
+                            .read(scheduleProvider.notifier)
+                            .loadSchedules(),
+                      );
+                    }
+
+                    if (items.isEmpty) {
+                      return EmptyStateCard(
+                        icon: Icons.calendar_today_outlined,
+                        title: 'Jadwal Tidak Ditemukan',
+                        message:
+                            'Tidak ada mata pelajaran pada hari yang dipilih.',
+                        actionLabel: 'Muat Ulang',
+                        onAction: () => ref
+                            .read(scheduleProvider.notifier)
+                            .loadSchedules(),
+                      );
+                    }
+
+                    return RefreshIndicator(
+                      color: AppColors.primary,
+                      onRefresh: () => ref
+                          .read(scheduleProvider.notifier)
+                          .loadSchedules(),
+                      child: ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+                        itemCount: items.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 10),
+                        itemBuilder: (context, index) {
+                          final item = items[index];
+                          return _ScheduleCard(
+                            item: item,
+                            secondaryText: secondaryText,
+                            onOpenAttendance: item.activeSessionId != null
+                                ? () => context.go('/attendance')
+                                : null,
+                          );
+                        },
+                      ),
                     );
                   },
                 ),
               ),
-
-            if (bundle != null &&
-                bundle.isFromCache &&
-                state.errorMessage != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                child: Container(
-                  padding: const EdgeInsets.all(11),
-                  decoration: BoxDecoration(
-                    color: AppColors.terlambat.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: AppColors.terlambat.withValues(alpha: 0.3),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.cloud_off_rounded,
-                        size: 18,
-                        color: AppColors.terlambat,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          state.errorMessage!,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-            Expanded(
-              child: Builder(
-                builder: (context) {
-                  if (state.isLoading && bundle == null) {
-                    return const ListLoadingSkeleton(itemCount: 5);
-                  }
-
-                  if (state.errorMessage != null && bundle == null) {
-                    return ErrorStateCard(
-                      message: state.errorMessage!,
-                      onRetry: () =>
-                          ref.read(scheduleProvider.notifier).loadSchedules(),
-                    );
-                  }
-
-                  if (items.isEmpty) {
-                    return EmptyStateCard(
-                      icon: Icons.calendar_today_outlined,
-                      title: _onlyToday
-                          ? 'Tidak Ada Pelajaran Hari Ini'
-                          : 'Jadwal Tidak Ditemukan',
-                      message: _onlyToday
-                          ? 'Kelas ${bundle?.className ?? '-'} tidak memiliki jadwal pelajaran pada hari ${bundle?.todayDayName ?? 'ini'}.'
-                          : 'Tidak ada mata pelajaran pada filter hari yang dipilih.',
-                      actionLabel: 'Muat Ulang',
-                      onAction: () =>
-                          ref.read(scheduleProvider.notifier).loadSchedules(),
-                    );
-                  }
-
-                  return RefreshIndicator(
-                    color: AppColors.primary,
-                    onRefresh: () =>
-                        ref.read(scheduleProvider.notifier).loadSchedules(),
-                    child: ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-                      itemCount: items.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 12),
-                      itemBuilder: (context, index) {
-                        final item = items[index];
-                        return _ScheduleCard(
-                          item: item,
-                          secondaryText: secondaryText,
-                          onOpenAttendance: item.activeSessionId != null
-                              ? () => context.go('/attendance')
-                              : null,
-                        );
-                      },
-                    ),
-                  );
-                },
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -316,144 +335,120 @@ class _ScheduleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final meta = AttendanceStatusMeta.fromCode(item.status);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardColor = isDark ? AppColors.surfaceDark : Colors.white;
+    final borderColor = isDark ? AppColors.borderDark : const Color(0xFFE6ECF5);
+    final titleColor =
+        isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight;
     final isLive = onOpenAttendance != null;
 
-    return SurfaceCard(
-      padding: const EdgeInsets.all(16),
-      borderColor: isLive ? AppColors.hadir.withValues(alpha: 0.45) : null,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
-                decoration: BoxDecoration(
-                  color: item.isToday
-                      ? AppColors.primary
-                      : (isDark
-                          ? AppColors.surfaceElevatedDark
-                          : AppColors.primarySoft),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  item.isToday ? '${item.dayName} • Hari Ini' : item.dayName,
-                  style: TextStyle(
-                    color: item.isToday
-                        ? Colors.white
-                        : (isDark
-                            ? AppColors.primaryLight
-                            : AppColors.primary),
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-              const Spacer(),
-              StatusBadge(status: item.status, compact: true),
-            ],
+    return InkWell(
+      onTap: onOpenAttendance,
+      borderRadius: BorderRadius.circular(18),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: BoxDecoration(
+          color: cardColor,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: isLive
+                ? AppColors.primary.withValues(alpha: 0.55)
+                : borderColor,
+            width: isLive ? 1.4 : 1,
           ),
-          const SizedBox(height: 14),
-          IntrinsicHeight(
-            child: Row(
-              children: [
-                Container(
-                  width: 4,
-                  decoration: BoxDecoration(
-                    color: meta.color,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 11,
-                    vertical: 9,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? AppColors.surfaceElevatedDark
-                        : AppColors.surfaceMutedLight,
-                    borderRadius: BorderRadius.circular(13),
-                    border: Border.all(
-                      color:
-                          isDark ? AppColors.borderDark : AppColors.borderLight,
+          boxShadow: AppColors.cardShadow(isDark),
+        ),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 54,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.startTime,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w800,
+                      color: isLive ? AppColors.primary : titleColor,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        item.startTime,
-                        style: TextStyle(
-                          color: isDark
-                              ? AppColors.primaryLight
-                              : AppColors.primary,
-                          fontWeight: FontWeight.w900,
-                          fontSize: 13.5,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        item.endTime,
-                        style: TextStyle(
-                          color: secondaryText,
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                      ),
-                    ],
+                  const SizedBox(height: 2),
+                  Text(
+                    item.endTime,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: secondaryText,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
-                ),
-                const SizedBox(width: 13),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        item.subjectName,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 16,
-                          letterSpacing: -0.2,
-                        ),
-                      ),
-                      const SizedBox(height: 5),
-                      _InfoRow(
-                        icon: Icons.person_outline_rounded,
-                        text: item.teacherName,
-                        color: secondaryText,
-                      ),
-                      const SizedBox(height: 3),
-                      _InfoRow(
-                        icon: Icons.meeting_room_outlined,
-                        text: item.room,
-                        color: secondaryText,
-                      ),
-                    ],
+                ],
+              ),
+            ),
+            Container(
+              width: 1,
+              height: 36,
+              margin: const EdgeInsets.symmetric(horizontal: 14),
+              color: borderColor,
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.subjectName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w700,
+                      color: titleColor,
+                    ),
                   ),
+                  const SizedBox(height: 3),
+                  Text(
+                    '${item.teacherName} · ${item.room}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: secondaryText,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (isLive) ...[
+              const SizedBox(width: 8),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEFF4FF),
+                  borderRadius: BorderRadius.circular(999),
                 ),
-              ],
-            ),
-          ),
-          if (onOpenAttendance != null) ...[
-            const SizedBox(height: 14),
-            PrimaryGradientButton(
-              onPressed: onOpenAttendance,
-              gradient: AppColors.emeraldGradient,
-              height: 46,
-              icon: Icons.face_retouching_natural_rounded,
-              label: 'Sesi Dibuka — Lakukan Presensi',
-            ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.circle, size: 6, color: AppColors.primary),
+                    SizedBox(width: 5),
+                    Text(
+                      'Aktif',
+                      style: TextStyle(
+                        color: AppColors.primary,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
