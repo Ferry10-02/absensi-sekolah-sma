@@ -168,7 +168,7 @@ class _FaceCameraScreenState extends State<FaceCameraScreen>
           return;
         }
         final now = DateTime.now();
-        if (now.difference(_lastStreamAnalyzeAt).inMilliseconds < 200) {
+        if (now.difference(_lastStreamAnalyzeAt).inMilliseconds < 150) {
           return;
         }
         _lastStreamAnalyzeAt = now;
@@ -206,7 +206,7 @@ class _FaceCameraScreenState extends State<FaceCameraScreen>
       if (_step == 1) {
         if (tracking.readyForStep1) {
           _stableReadyFrames += 1;
-          if (_stableReadyFrames >= 3) {
+          if (_stableReadyFrames >= 2) {
             shouldAutoCapture = true;
           }
         } else {

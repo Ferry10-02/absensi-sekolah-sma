@@ -23,7 +23,7 @@ class FaceMlEngine {
                 enableLandmarks: true,
                 enableClassification: true,
                 enableContours: false,
-                minFaceSize: 0.18,
+                minFaceSize: 0.12,
                 performanceMode: FaceDetectorMode.accurate,
               ),
             ),
@@ -33,7 +33,7 @@ class FaceMlEngine {
                 enableLandmarks: true,
                 enableClassification: true,
                 enableContours: false,
-                minFaceSize: 0.18,
+                minFaceSize: 0.12,
                 performanceMode: FaceDetectorMode.fast,
               ),
             );
@@ -166,14 +166,16 @@ class FaceMlEngine {
     final cx = normBox.center.dx;
     final cy = normBox.center.dy;
     final boxW = normBox.width;
-    final isCentered = cx >= 0.22 &&
-        cx <= 0.78 &&
-        cy >= 0.18 &&
-        cy <= 0.82 &&
-        boxW >= 0.20;
+    // Preview kamera dan frame ML bisa memiliki rasio berbeda. Beri toleransi
+    // posisi lebih lebar agar pengguna tidak perlu mengatur wajah terlalu presisi.
+    final isCentered = cx >= 0.14 &&
+        cx <= 0.86 &&
+        cy >= 0.12 &&
+        cy <= 0.88 &&
+        boxW >= 0.14;
 
     String msg;
-    if (boxW < 0.20) {
+    if (boxW < 0.14) {
       msg = 'Dekatkan wajah sedikit agar detail wajah terbaca jelas oleh ML.';
     } else if (!isCentered) {
       msg = 'Posisikan wajah di tengah bingkai oval.';

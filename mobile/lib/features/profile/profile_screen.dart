@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/network/api_exception.dart';
@@ -552,16 +553,63 @@ class ProfileScreen extends ConsumerWidget {
     }
   }
 
+  Future<void> _handleFaceEnroll(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
+    final capture = await Navigator.of(
+      context,
+      rootNavigator: true,
+    ).push<FaceCaptureResult>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => const FaceCameraScreen(
+          mode: FaceCameraMode.enroll,
+        ),
+      ),
+    );
+    if (capture == null || !context.mounted) return;
+    try {
+      await ref.read(profileProvider.notifier).enrollFace(capture);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Data wajah berhasil didaftarkan.'),
+          ),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.toString())),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profileAsync = ref.watch(profileProvider);
     final themeMode = ref.watch(themeModeProvider);
     final bioState = ref.watch(biometricQuickLoginProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = isDark ? AppColors.backgroundDark : const Color(0xFFF8FAFC);
+    final cardColor = isDark ? AppColors.surfaceDark : Colors.white;
+    final borderColor = isDark ? AppColors.borderDark : const Color(0xFFE6ECF5);
+    final titleColor =
+        isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight;
+    final subtitleColor =
+        isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight;
+    final innerBoxColor =
+        isDark ? AppColors.surfaceElevatedDark : const Color(0xFFF5F8FC);
+    final bioEnabled = bioState.isEnabledForEmail(
+      profileAsync.asData?.value.email ?? '',
+    );
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
+      value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Scaffold(
+        backgroundColor: bgColor,
         body: profileAsync.when(
           loading: () => const ListLoadingSkeleton(itemCount: 4),
           error: (err, _) => SafeArea(
@@ -573,6 +621,8 @@ class ProfileScreen extends ConsumerWidget {
           ),
           data: (profile) {
             final isFaceEnrolled = profile.faceEnrollmentStatus == 'terdaftar';
+            final avatarImage = _resolveAvatarImage(profile.avatarUrl);
+
             return RefreshIndicator(
               color: AppColors.primary,
               onRefresh: () async {
@@ -581,461 +631,467 @@ class ProfileScreen extends ConsumerWidget {
               },
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SafeArea(
-                      bottom: false,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                        child: Row(
+                child: SafeArea(
+                  bottom: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 12, 18, 40),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Header bersih sesuai desain referensi
+                        Row(
                           children: [
-                            IconButton(
-                              visualDensity: VisualDensity.compact,
-                              onPressed: () => Navigator.maybePop(context),
-                              icon: const Icon(Icons.arrow_back_rounded),
-                              tooltip: 'Kembali',
+                            InkWell(
+                              onTap: () {
+                                if (Navigator.of(context).canPop()) {
+                                  Navigator.of(context).pop();
+                                } else {
+                                  context.go('/dashboard');
+                                }
+                              },
+                              borderRadius: BorderRadius.circular(999),
+                              child: Container(
+                                width: 42,
+                                height: 42,
+                                decoration: BoxDecoration(
+                                  color: cardColor,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(color: borderColor),
+                                ),
+                                child: Icon(
+                                  Icons.arrow_back_rounded,
+                                  size: 20,
+                                  color: titleColor,
+                                ),
+                              ),
                             ),
+                            const SizedBox(width: 14),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text('Profil Siswa', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                                  Text('Akun siswa dan preferensi aplikasi', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textSecondaryLight)),
+                                  Text(
+                                    'Profil Siswa',
+                                    style: TextStyle(
+                                      fontSize: 21,
+                                      fontWeight: FontWeight.w800,
+                                      color: titleColor,
+                                      letterSpacing: -0.3,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 1),
+                                  Text(
+                                    'Akun siswa dan preferensi aplikasi',
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      color: subtitleColor,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
                                 ],
                               ),
                             ),
-                            IconButton(
-                              onPressed: () => ref.read(profileProvider.notifier).refresh(),
-                              icon: const Icon(Icons.refresh_rounded),
-                              tooltip: 'Segarkan profil',
-                            ),
                           ],
                         ),
-                      ),
-                    ),
-                    // Konten Kartu Profil & Pengaturan
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          SurfaceCard(
-                            padding: const EdgeInsets.all(14),
-                            child: Column(
-                              children: [
-                                Row(children: [
+                        const SizedBox(height: 20),
+
+                        // Card 1: Identitas Siswa (Avatar + Nama + Sekolah + NIS/NISN/Kelas)
+                        Container(
+                          padding: const EdgeInsets.all(18),
+                          decoration: BoxDecoration(
+                            color: cardColor,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: borderColor),
+                            boxShadow: AppColors.cardShadow(isDark),
+                          ),
+                          child: Column(
+                            children: [
+                              Row(
+                                children: [
                                   GestureDetector(
-                                    onTap: () => _showAvatarOptions(context, ref, profile),
-                                    child: CircleAvatar(
-                                      radius: 28,
-                                      backgroundColor: const Color(0xFFE7F0FF),
-                                      backgroundImage: _resolveAvatarImage(profile.avatarUrl),
-                                      child: _resolveAvatarImage(profile.avatarUrl) == null
-                                          ? Text(profile.initials, style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w800))
+                                    onTap: () => _showAvatarOptions(
+                                      context,
+                                      ref,
+                                      profile,
+                                    ),
+                                    child: Container(
+                                      width: 78,
+                                      height: 78,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: isDark
+                                            ? AppColors.primary
+                                                .withValues(alpha: 0.22)
+                                            : const Color(0xFFDBEAFE),
+                                        image: avatarImage != null
+                                            ? DecorationImage(
+                                                image: avatarImage,
+                                                fit: BoxFit.cover,
+                                              )
+                                            : null,
+                                      ),
+                                      child: avatarImage == null
+                                          ? Center(
+                                              child: Text(
+                                                profile.initials,
+                                                style: TextStyle(
+                                                  fontSize: 24,
+                                                  fontWeight: FontWeight.w800,
+                                                  color: isDark
+                                                      ? AppColors.primaryLight
+                                                      : AppColors.primary,
+                                                ),
+                                              ),
+                                            )
                                           : null,
                                     ),
                                   ),
-                                  const SizedBox(width: 12),
-                                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                    Text(profile.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-                                    const SizedBox(height: 3),
-                                    Text(profile.email, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textSecondaryLight)),
-                                  ])),
-                                ]),
-                                const SizedBox(height: 12),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-                                  decoration: BoxDecoration(color: const Color(0xFFF5F8FC), borderRadius: BorderRadius.circular(12)),
-                                  child: Row(children: [
-                                    _CompactInfo(label: 'NIS', value: profile.nis),
-                                    _CompactInfo(label: 'NISN', value: profile.nisn.isEmpty ? '-' : profile.nisn),
-                                    _CompactInfo(label: 'Kelas', value: profile.className),
-                                  ]),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          // Data Kontak
-                          Row(
-                            children: [
-                              const Expanded(
-                                child: SectionHeader(
-                                  title: 'Informasi Kontak & Wali',
-                                ),
+                                  const SizedBox(width: 16),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          profile.name,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 17,
+                                            fontWeight: FontWeight.w800,
+                                            color: titleColor,
+                                            height: 1.25,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          'SMAN 1 Bojonegara',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 13.5,
+                                            color: subtitleColor,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
                               ),
-                              TextButton.icon(
-                                key: const Key('profile_edit_btn'),
-                                onPressed: () => _showEditProfileDialog(
-                                  context,
-                                  ref,
-                                  profile,
+                              const SizedBox(height: 16),
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 12,
+                                  horizontal: 14,
                                 ),
-                                icon: const Icon(Icons.edit_outlined, size: 17),
-                                label: const Text(
-                                  'Edit',
-                                  style: TextStyle(fontWeight: FontWeight.w700),
+                                decoration: BoxDecoration(
+                                  color: innerBoxColor,
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                child: Row(
+                                  children: [
+                                    _CompactInfo(
+                                      label: 'NIS',
+                                      value: profile.nis.isEmpty
+                                          ? '-'
+                                          : profile.nis,
+                                    ),
+                                    _CompactInfo(
+                                      label: 'NISN',
+                                      value: profile.nisn.isEmpty
+                                          ? '-'
+                                          : profile.nisn,
+                                    ),
+                                    _CompactInfo(
+                                      label: 'Kelas',
+                                      value: profile.className.isEmpty
+                                          ? '-'
+                                          : profile.className,
+                                    ),
+                                  ],
                                 ),
                               ),
                             ],
                           ),
-                          const SizedBox(height: 6),
-                          SurfaceCard(
-                            padding: EdgeInsets.zero,
-                            child: Column(
-                              children: [
-                                _ProfileRow(
-                                  icon: Icons.phone_outlined,
-                                  label: 'Nomor HP',
-                                  value: profile.phone.isEmpty
-                                      ? '-'
-                                      : profile.phone,
-                                ),
-                                const Divider(height: 1, indent: 64),
-                                _ProfileRow(
-                                  icon: Icons.home_outlined,
-                                  label: 'Alamat',
-                                  value: profile.address.isEmpty
-                                      ? '-'
-                                      : profile.address,
-                                ),
-                                const Divider(height: 1, indent: 64),
-                                _ProfileRow(
-                                  icon: Icons.family_restroom_outlined,
-                                  label: 'Orang Tua / Wali',
-                                  value: profile.parentName.isEmpty
-                                      ? '-'
-                                      : profile.parentName,
-                                ),
-                                const Divider(height: 1, indent: 64),
-                                _ProfileRow(
-                                  icon: Icons.contact_phone_outlined,
-                                  label: 'HP Orang Tua / Wali',
-                                  value: profile.parentPhone.isEmpty
-                                      ? '-'
-                                      : profile.parentPhone,
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 20),
+                        ),
+                        const SizedBox(height: 14),
 
-                          // Pengaturan Aplikasi & Keamanan
-                          const SectionHeader(title: 'Pengaturan & Keamanan'),
-                          const SizedBox(height: 10),
-                          SurfaceCard(
-                            padding: EdgeInsets.zero,
-                            child: Column(
-                              children: [
-                                SwitchListTile(
-                                  secondary: TintedIconBox(
-                                    icon: themeMode == ThemeMode.dark
-                                        ? Icons.dark_mode_rounded
-                                        : Icons.light_mode_rounded,
-                                    color: AppColors.primary,
-                                    size: 38,
-                                    iconSize: 19,
-                                    borderRadius: 11,
+                        // Card 2: Data Wajah + Tombol Daftar Ulang Wajah
+                        Container(
+                          key: const Key('profile_face_enroll_tile'),
+                          padding: const EdgeInsets.all(18),
+                          decoration: BoxDecoration(
+                            color: cardColor,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: borderColor),
+                            boxShadow: AppColors.cardShadow(isDark),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.center_focus_weak_rounded,
+                                    size: 22,
+                                    color: titleColor,
                                   ),
-                                  title: const Text(
-                                    'Tema Gelap',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  subtitle: const Text(
-                                    'Nyaman digunakan saat cahaya redup',
-                                    style: TextStyle(fontSize: 12),
-                                  ),
-                                  value: themeMode == ThemeMode.dark,
-                                  onChanged: (val) => ref
-                                      .read(themeModeProvider.notifier)
-                                      .toggleDark(val),
-                                ),
-                                const Divider(height: 1, indent: 64),
-                                ListTile(
-                                  key: const Key('profile_face_enroll_tile'),
-                                  leading: TintedIconBox(
-                                    icon: Icons.face_retouching_natural_rounded,
-                                    color: isFaceEnrolled
-                                        ? AppColors.hadir
-                                        : AppColors.terlambat,
-                                    size: 38,
-                                    iconSize: 19,
-                                    borderRadius: 11,
-                                  ),
-                                  title: const Text(
-                                    'Data Wajah Presensi',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  subtitle: Text(
-                                    isFaceEnrolled
-                                        ? 'Terdaftar • Ketuk untuk memperbarui'
-                                        : 'Belum terdaftar • Ketuk untuk daftar',
-                                    style: const TextStyle(fontSize: 12),
-                                  ),
-                                  trailing: const Icon(
-                                    Icons.chevron_right_rounded,
-                                  ),
-                                  onTap: () async {
-                                    final capture = await Navigator.of(
-                                      context,
-                                      rootNavigator: true,
-                                    ).push<FaceCaptureResult>(
-                                          MaterialPageRoute(
-                                            fullscreenDialog: true,
-                                            builder: (_) =>
-                                                const FaceCameraScreen(
-                                                  mode: FaceCameraMode.enroll,
-                                                ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'Data Wajah',
+                                          style: TextStyle(
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w800,
+                                            color: titleColor,
                                           ),
-                                        );
-                                    if (capture == null || !context.mounted) {
-                                      return;
-                                    }
-                                    try {
-                                      await ref
-                                          .read(profileProvider.notifier)
-                                          .enrollFace(capture);
-                                      if (context.mounted) {
-                                        ScaffoldMessenger.of(context)
-                                            .showSnackBar(
-                                              const SnackBar(
-                                                content: Text(
-                                                  'Data wajah berhasil didaftarkan.',
-                                                ),
-                                              ),
-                                            );
-                                      }
-                                    } catch (e) {
-                                      if (context.mounted) {
-                                        ScaffoldMessenger.of(
-                                          context,
-                                        ).showSnackBar(
-                                          SnackBar(content: Text(e.toString())),
-                                        );
-                                      }
-                                    }
-                                  },
-                                ),
-                                const Divider(height: 1, indent: 64),
-                                ListTile(
-                                  key: const Key(
-                                    'profile_change_password_tile',
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          isFaceEnrolled
+                                              ? 'Terdaftar'
+                                              : 'Belum terdaftar',
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            color: isFaceEnrolled
+                                                ? subtitleColor
+                                                : AppColors.terlambat,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                  leading: const TintedIconBox(
-                                    icon: Icons.lock_reset_rounded,
-                                    color: AppColors.primary,
-                                    size: 38,
-                                    iconSize: 19,
-                                    borderRadius: 11,
+                                ],
+                              ),
+                              const SizedBox(height: 14),
+                              SizedBox(
+                                height: 48,
+                                child: OutlinedButton(
+                                  onPressed: () =>
+                                      _handleFaceEnroll(context, ref),
+                                  style: OutlinedButton.styleFrom(
+                                    backgroundColor: isDark
+                                        ? AppColors.primary
+                                            .withValues(alpha: 0.16)
+                                        : const Color(0xFFEFF6FF),
+                                    foregroundColor: isDark
+                                        ? AppColors.primaryLight
+                                        : AppColors.primary,
+                                    side: BorderSide(
+                                      color: isDark
+                                          ? AppColors.primary
+                                              .withValues(alpha: 0.35)
+                                          : const Color(0xFFBFDBFE),
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
                                   ),
-                                  title: const Text(
-                                    'Ubah Kata Sandi',
-                                    style: TextStyle(
+                                  child: Text(
+                                    isFaceEnrolled
+                                        ? 'Daftar Ulang Wajah'
+                                        : 'Daftarkan Wajah',
+                                    style: const TextStyle(
+                                      fontSize: 14.5,
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
-                                  subtitle: const Text(
-                                    'Perbarui kata sandi akun SIPSI Student',
-                                    style: TextStyle(fontSize: 12),
-                                  ),
-                                  trailing: const Icon(
-                                    Icons.chevron_right_rounded,
-                                  ),
-                                  onTap: () =>
-                                      _showChangePasswordDialog(context, ref),
                                 ),
-                                const Divider(height: 1, indent: 64),
-                                ListTile(
-                                  leading: const TintedIconBox(
-                                    icon: Icons.notifications_active_rounded,
-                                    color: AppColors.hadir,
-                                    size: 38,
-                                    iconSize: 19,
-                                    borderRadius: 11,
-                                  ),
-                                  title: const Text(
-                                    'Notifikasi HP (Presensi & Tugas)',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  subtitle: const Text(
-                                    'Ketuk untuk mengaktifkan & uji bunyi/banner HP',
-                                    style: TextStyle(fontSize: 12),
-                                  ),
-                                  trailing: const Icon(
-                                    Icons.chevron_right_rounded,
-                                  ),
-                                  onTap: () async {
-                                    await LocalNotificationService.instance
-                                        .requestPermissionIfNeeded(force: true);
-                                    await LocalNotificationService.instance
-                                        .showPresensiNotification(
-                                      title: 'Notifikasi SIPSI Student Aktif',
-                                      body:
-                                          'Pemberitahuan Presensi & Tugas dari Guru akan langsung muncul di HP Anda.',
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+
+                        // Card 3: Preferensi & Keamanan (Mode Gelap, Login Biometrik, Ganti Kata Sandi, dll.)
+                        Container(
+                          decoration: BoxDecoration(
+                            color: cardColor,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: borderColor),
+                            boxShadow: AppColors.cardShadow(isDark),
+                          ),
+                          child: Column(
+                            children: [
+                              _CleanSwitchRow(
+                                icon: Icons.dark_mode_outlined,
+                                label: 'Mode Gelap',
+                                value: themeMode == ThemeMode.dark,
+                                onChanged: (val) {
+                                  HapticFeedback.selectionClick();
+                                  ref
+                                      .read(themeModeProvider.notifier)
+                                      .toggleDark(val);
+                                },
+                              ),
+                              Divider(
+                                height: 1,
+                                thickness: 1,
+                                color: borderColor,
+                                indent: 18,
+                                endIndent: 18,
+                              ),
+                              _CleanSwitchRow(
+                                key: const Key('profile_biometric_switch_tile'),
+                                icon: bioState.capability.modality ==
+                                        BiometricModality.face
+                                    ? Icons.face_rounded
+                                    : Icons.fingerprint_rounded,
+                                label: 'Login Biometrik',
+                                value: bioEnabled,
+                                onChanged: (enabled) async {
+                                  HapticFeedback.selectionClick();
+                                  if (!bioState.capability.isSupported) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                          'Perangkat ini belum mendukung login biometrik.',
+                                        ),
+                                      ),
                                     );
+                                    return;
+                                  }
+                                  if (bioState.capability.needsEnrollment) {
+                                    ref
+                                        .read(
+                                          biometricQuickLoginProvider.notifier,
+                                        )
+                                        .openSettings();
+                                    return;
+                                  }
+                                  if (enabled) {
+                                    final res = await ref
+                                        .read(
+                                          biometricQuickLoginProvider.notifier,
+                                        )
+                                        .enableForCurrentUser(
+                                          email: profile.email,
+                                          name: profile.name,
+                                        );
                                     if (context.mounted) {
                                       ScaffoldMessenger.of(context)
                                           .showSnackBar(
-                                        const SnackBar(
+                                        SnackBar(content: Text(res.message)),
+                                      );
+                                    }
+                                  } else {
+                                    await ref
+                                        .read(
+                                          biometricQuickLoginProvider.notifier,
+                                        )
+                                        .disable();
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                        SnackBar(
                                           content: Text(
-                                            'Notifikasi uji dikirim! Cek bilah notifikasi di atas layar HP Anda.',
+                                            'Login cepat ${bioState.capability.shortLabel} dinonaktifkan.',
                                           ),
                                         ),
                                       );
                                     }
-                                  },
+                                  }
+                                },
+                              ),
+                              Divider(
+                                height: 1,
+                                thickness: 1,
+                                color: borderColor,
+                                indent: 18,
+                                endIndent: 18,
+                              ),
+                              _CleanNavRow(
+                                key: const Key('profile_change_password_tile'),
+                                icon: Icons.lock_outline_rounded,
+                                label: 'Ganti Kata Sandi',
+                                onTap: () =>
+                                    _showChangePasswordDialog(context, ref),
+                              ),
+                              Divider(
+                                height: 1,
+                                thickness: 1,
+                                color: borderColor,
+                                indent: 18,
+                                endIndent: 18,
+                              ),
+                              _CleanNavRow(
+                                key: const Key('profile_edit_btn'),
+                                icon: Icons.contact_phone_outlined,
+                                label: 'Informasi Kontak & Wali',
+                                onTap: () => _showEditProfileDialog(
+                                  context,
+                                  ref,
+                                  profile,
                                 ),
-                                if (bioState.capability.isSupported) ...[
-                                  const Divider(height: 1, indent: 64),
-                                  if (bioState.capability.needsEnrollment)
-                                    ListTile(
-                                      key: const Key(
-                                        'profile_biometric_enroll_tile',
-                                      ),
-                                      leading: TintedIconBox(
-                                        icon: bioState.capability.modality ==
-                                                BiometricModality.face
-                                            ? Icons.face_rounded
-                                            : Icons.fingerprint_rounded,
-                                        color: AppColors.terlambat,
-                                        size: 38,
-                                        iconSize: 20,
-                                        borderRadius: 11,
-                                      ),
-                                      title: Text(
-                                        'Login Cepat ${bioState.capability.shortLabel}',
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w700,
+                              ),
+                              Divider(
+                                height: 1,
+                                thickness: 1,
+                                color: borderColor,
+                                indent: 18,
+                                endIndent: 18,
+                              ),
+                              _CleanNavRow(
+                                icon: Icons.notifications_none_rounded,
+                                label: 'Notifikasi HP',
+                                onTap: () async {
+                                  await LocalNotificationService.instance
+                                      .requestPermissionIfNeeded(force: true);
+                                  await LocalNotificationService.instance
+                                      .showPresensiNotification(
+                                    title: 'Notifikasi SIPSI Student Aktif',
+                                    body:
+                                        'Pemberitahuan Presensi & Tugas dari Guru akan langsung muncul di HP Anda.',
+                                  );
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                          'Notifikasi uji dikirim ke bilah atas HP Anda.',
                                         ),
                                       ),
-                                      subtitle: Text(
-                                        'Belum ada ${bioState.capability.shortLabel.toLowerCase()} terdaftar di HP • Ketuk untuk Atur',
-                                        style: const TextStyle(fontSize: 12),
-                                      ),
-                                      trailing: const Icon(
-                                        Icons.settings_outlined,
-                                      ),
-                                      onTap: () {
-                                        ref
-                                            .read(
-                                              biometricQuickLoginProvider
-                                                  .notifier,
-                                            )
-                                            .openSettings();
-                                      },
-                                    )
-                                  else
-                                    SwitchListTile.adaptive(
-                                      key: const Key(
-                                        'profile_biometric_switch_tile',
-                                      ),
-                                      secondary: TintedIconBox(
-                                        icon: bioState.capability.modality ==
-                                                BiometricModality.face
-                                            ? Icons.face_rounded
-                                            : Icons.fingerprint_rounded,
-                                        color: AppColors.primary,
-                                        size: 38,
-                                        iconSize: 20,
-                                        borderRadius: 11,
-                                      ),
-                                      title: Text(
-                                        'Login Cepat ${bioState.capability.shortLabel}',
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                      subtitle: Text(
-                                        bioState.isEnabledForEmail(
-                                          profile.email,
-                                        )
-                                            ? 'Aktif • Masuk tanpa ketik ulang kata sandi di HP ini'
-                                            : 'Nonaktif • Aktifkan untuk masuk 1 sentuhan',
-                                        style: const TextStyle(fontSize: 12),
-                                      ),
-                                      value: bioState.isEnabledForEmail(
-                                        profile.email,
-                                      ),
-                                      onChanged: (enabled) async {
-                                        HapticFeedback.selectionClick();
-                                        if (enabled) {
-                                          final res = await ref
-                                              .read(
-                                                biometricQuickLoginProvider
-                                                    .notifier,
-                                              )
-                                              .enableForCurrentUser(
-                                                email: profile.email,
-                                                name: profile.name,
-                                              );
-                                          if (context.mounted) {
-                                            ScaffoldMessenger.of(context)
-                                                .showSnackBar(
-                                              SnackBar(
-                                                content: Text(res.message),
-                                              ),
-                                            );
-                                          }
-                                        } else {
-                                          await ref
-                                              .read(
-                                                biometricQuickLoginProvider
-                                                    .notifier,
-                                              )
-                                              .disable();
-                                          if (context.mounted) {
-                                            ScaffoldMessenger.of(context)
-                                                .showSnackBar(
-                                              SnackBar(
-                                                content: Text(
-                                                  'Login cepat ${bioState.capability.shortLabel} dinonaktifkan.',
-                                                ),
-                                              ),
-                                            );
-                                          }
-                                        }
-                                      },
-                                    ),
-                                ],
-                              ],
-                            ),
+                                    );
+                                  }
+                                },
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: 20),
+                        ),
+                        const SizedBox(height: 18),
 
-                          // Tombol Logout modern (soft red surface)
-                          OutlinedButton.icon(
-                            key: const Key('profile_logout_btn'),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: AppColors.alpa,
-                              backgroundColor: AppColors.alpa.withValues(
-                                alpha: isDark ? 0.14 : 0.06,
-                              ),
-                              side: BorderSide(
-                                color: AppColors.alpa.withValues(alpha: 0.35),
-                              ),
-                              minimumSize: const Size.fromHeight(50),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(15),
-                              ),
+                        // Tombol Keluar dari Akun
+                        OutlinedButton.icon(
+                          key: const Key('profile_logout_btn'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.alpa,
+                            backgroundColor: AppColors.alpa.withValues(
+                              alpha: isDark ? 0.14 : 0.05,
                             ),
-                            onPressed: () => _confirmLogout(context, ref),
-                            icon: const Icon(Icons.logout_rounded),
-                            label: const Text(
-                              'Keluar dari Akun',
-                              style: TextStyle(fontWeight: FontWeight.w800),
+                            side: BorderSide(
+                              color: AppColors.alpa.withValues(alpha: 0.30),
+                            ),
+                            minimumSize: const Size.fromHeight(48),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
                             ),
                           ),
-                        ],
-                      ),
+                          onPressed: () => _confirmLogout(context, ref),
+                          icon: const Icon(Icons.logout_rounded, size: 19),
+                          label: const Text(
+                            'Keluar dari Akun',
+                            style: TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             );
@@ -1054,15 +1110,36 @@ class _CompactInfo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Expanded(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 4),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label, style: const TextStyle(fontSize: 10, color: AppColors.textSecondaryLight)),
-            const SizedBox(height: 3),
-            Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                color: isDark
+                    ? AppColors.textSecondaryDark
+                    : AppColors.textSecondaryLight,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w800,
+                color: isDark
+                    ? AppColors.textPrimaryDark
+                    : AppColors.textPrimaryLight,
+              ),
+            ),
           ],
         ),
       ),
@@ -1070,38 +1147,51 @@ class _CompactInfo extends StatelessWidget {
   }
 }
 
-class _HeroPill extends StatelessWidget {
-  const _HeroPill({
+class _CleanSwitchRow extends StatelessWidget {
+  const _CleanSwitchRow({
+    super.key,
     required this.icon,
     required this.label,
-    this.accentColor = Colors.white,
+    required this.value,
+    required this.onChanged,
   });
 
   final IconData icon;
   final String label;
-  final Color accentColor;
+  final bool value;
+  final ValueChanged<bool> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.16),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
-      ),
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor =
+        isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 13.5, color: accentColor),
-          const SizedBox(width: 5),
-          Text(
-            label,
-            style: TextStyle(
-              color: accentColor,
-              fontSize: 11.5,
-              fontWeight: FontWeight.w700,
+          Icon(icon, size: 22, color: textColor),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: textColor,
+              ),
             ),
+          ),
+          Switch(
+            value: value,
+            onChanged: onChanged,
+            activeThumbColor: Colors.white,
+            activeTrackColor: AppColors.primary,
+            inactiveThumbColor: Colors.white,
+            inactiveTrackColor:
+                isDark ? const Color(0xFF334155) : const Color(0xFF64748B),
+            trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
           ),
         ],
       ),
@@ -1109,41 +1199,48 @@ class _HeroPill extends StatelessWidget {
   }
 }
 
-class _ProfileRow extends StatelessWidget {
-  const _ProfileRow({
+class _CleanNavRow extends StatelessWidget {
+  const _CleanNavRow({
+    super.key,
     required this.icon,
     required this.label,
-    required this.value,
+    required this.onTap,
   });
 
   final IconData icon;
   final String label;
-  final String value;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    return ListTile(
-      leading: TintedIconBox(
-        icon: icon,
-        color: isDark ? AppColors.primaryLight : AppColors.primary,
-        size: 36,
-        iconSize: 18,
-        borderRadius: 10,
-      ),
-      title: Text(
-        label,
-        style: TextStyle(
-          fontSize: 11.5,
-          fontWeight: FontWeight.w600,
-          color: isDark
-              ? AppColors.textSecondaryDark
-              : AppColors.textSecondaryLight,
+    final textColor =
+        isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight;
+    final chevronColor =
+        isDark ? AppColors.textSecondaryDark : const Color(0xFF475569);
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+        child: Row(
+          children: [
+            Icon(icon, size: 22, color: textColor),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: textColor,
+                ),
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, size: 22, color: chevronColor),
+          ],
         ),
-      ),
-      subtitle: Text(
-        value,
-        style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800),
       ),
     );
   }
